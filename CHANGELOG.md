@@ -4,6 +4,18 @@ Notable changes to govega. Newest first. Versions ship to v39a tenants via the
 pipeline in `docs/` — each govega `vX.Y.Z` is paired with a v39avega release and
 an `apps.version` migration (see the v39avega-image-pipeline notes).
 
+## Unreleased
+
+- **Workflows can wait on people.** A new `approval:` step pauses a run until
+  its reviewer approves. Under `vega serve` each gate becomes a task assigned to
+  the reviewer, decided via `POST /api/v1/tasks/{id}/decision`. On rejection the
+  step's `revise` steps run with the feedback in `{{approval.comment}}` and the
+  gate asks again, up to `max_rounds`; without `revise`, a rejection fails the
+  run. The parser refuses an agent as assignee, and a plain `PATCH` to `done`
+  doesn't count as a decision, so an agent can't approve its own team's work.
+  Runs that can reach a gate drop the 30-minute run deadline. Pending gates
+  don't survive a server restart yet.
+
 ## v0.9.4 — Generate streams; the repo gets a CI (2026-10-03)
 
 An audit of what the public repo actually offers the world. Source and

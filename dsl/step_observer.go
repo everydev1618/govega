@@ -71,6 +71,8 @@ func stepLabel(step *Step) string {
 	switch {
 	case step.Agent != "":
 		return step.Agent
+	case step.Approval != nil:
+		return "approval"
 	case step.ForEach != "":
 		return "for"
 	case step.Set != nil:

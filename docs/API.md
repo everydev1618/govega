@@ -677,6 +677,18 @@ POST /api/v1/tasks/{id}/processes
 
 Idempotent — re-linking the same process is a no-op, not an error. Used to attach an agent run to the task it was fulfilling. **Most agents don't need to call this directly** — the `claim_task` agent tool auto-links the calling process. This endpoint is for external integrations or manual stitching.
 
+### Decide an approval gate
+
+```
+POST /api/v1/tasks/{id}/decision
+```
+
+```json
+{ "approved": false, "comment": "Add the pricing tiers", "by": "et" }
+```
+
+Answers a workflow `approval:` step (see `docs/DSL.md`). Each gate shows up as a task tagged `approval` and assigned to its reviewer. Posting a decision records it as a comment, moves the task to `done` and resumes the waiting run; on rejection, the comment reaches the step's `revise` steps as `{{approval.comment}}`. A plain `PATCH` to `done` is not a decision. Returns `409` when no run is waiting on the task, e.g. it was already decided or the server restarted mid-run (in-flight runs don't survive a restart).
+
 ### Working with tasks from inside an agent
 
 In addition to the REST endpoints above, agents can interact with the kanban via these registered tools (defined in `dsl/task_tools.go`):

@@ -566,6 +566,36 @@ steps:
 
 ---
 
+## Approval Gates
+
+An `approval:` step pauses the workflow until a person decides. Under `vega serve` it becomes a task assigned to the reviewer; the run resumes when someone posts to `POST /api/v1/tasks/{id}/decision`.
+
+```yaml
+steps:
+  - PM drafts:
+      send: "Write a PRD for {{idea}}"
+      save: prd
+
+  - approval:
+      title: "Review PRD: {{idea}}"
+      assignee: product-lead        # a person, never an agent
+      details: "{{prd}}"            # what the reviewer reads
+      max_rounds: 3                 # default 3 when revise is set
+      revise:                       # runs after each rejection, then asks again
+        - PM revises:
+            send: "Revise per this feedback: {{approval.comment}}\n\n{{prd}}"
+            save: prd
+    save: prd_review                # {approved, decision, comment, by}
+```
+
+- **Approved** — the step returns `{approved: true, decision: "approved", comment, by}` and the workflow continues.
+- **Rejected with `revise`** — the revise steps run with the decision in `{{approval}}`, then the gate asks again (title, details and assignee are re-interpolated, so the reviewer sees the new draft). After `max_rounds` rejections the workflow fails.
+- **Rejected without `revise`** — the workflow fails with the reviewer's comment. Use this for go/no-go gates.
+
+`title` and `assignee` are required, and the assignee may not be an agent defined in the file. Runs containing approval steps have no overall deadline under `vega serve`; put `timeout:` on the step to bound how long a gate may wait. `vega run` has no approval backend, so approval steps fail there.
+
+---
+
 ## Workflows Calling Workflows
 
 ### Sub-workflows

@@ -236,6 +236,9 @@ type Step struct {
 	Workflow string         `yaml:"workflow"`
 	With     map[string]any `yaml:"with"`
 
+	// Human review gate
+	Approval *ApprovalDef `yaml:"approval"`
+
 	// Special fields
 	Set    map[string]any `yaml:"set"`
 	Return string         `yaml:"return"`
@@ -244,6 +247,17 @@ type Step struct {
 
 	// Raw for flexible parsing
 	Raw map[string]any `yaml:"-"`
+}
+
+// ApprovalDef is a human review gate: the workflow pauses until the
+// assignee approves. On rejection the Revise steps run with the decision
+// in {{approval}} and the gate asks again, up to MaxRounds.
+type ApprovalDef struct {
+	Title     string `yaml:"title"`
+	Assignee  string `yaml:"assignee"`
+	Details   string `yaml:"details"`
+	MaxRounds int    `yaml:"max_rounds"`
+	Revise    []Step `yaml:"revise"`
 }
 
 // Repeat defines a repeat-until loop.

@@ -1092,7 +1092,13 @@ func (s *Server) handleRunWorkflow(w http.ResponseWriter, r *http.Request) {
 	// workflow run as the requesting user.
 	reqCtx := r.Context()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+		var ctx context.Context
+		var cancel context.CancelFunc
+		if d := workflowRunTimeout(doc, name); d > 0 {
+			ctx, cancel = context.WithTimeout(context.Background(), d)
+		} else {
+			ctx, cancel = context.WithCancel(context.Background())
+		}
 		defer cancel()
 		ctx = carryRequestValues(reqCtx, ctx)
 		// Correlate step lifecycle events with the persisted run so per-

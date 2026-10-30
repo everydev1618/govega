@@ -67,6 +67,7 @@ type Interpreter struct {
 	serverBaseURL          string                                                                                // set by serve package so agents know their public URL
 	yamlAgents             map[string]bool                                                                       // original YAML-defined agent names (survives reset)
 	stepObserver           StepObserver                                                                          // set by SetStepObserver; receives workflow step lifecycle events
+	approvalBackend        ApprovalBackend                                                                       // set by SetApprovalBackend; resolves approval steps
 
 	// dispatchSem caps the number of simultaneously-running dispatched
 	// agent goroutines. Each dispatch holds its own conversation history
@@ -724,6 +725,7 @@ func (i *Interpreter) RunWorkflow(ctx context.Context, name string, inputs map[s
 	if !ok {
 		return nil, vega.ErrWorkflowNotFound
 	}
+	ctx = contextWithWorkflowName(ctx, name)
 
 	// Validate inputs
 	for inputName, inputDef := range wf.Inputs {
@@ -866,6 +868,9 @@ func (i *Interpreter) executeStepOnce(ctx context.Context, step *Step, execCtx *
 
 	case step.Workflow != "":
 		return i.executeSubWorkflow(ctx, step, execCtx)
+
+	case step.Approval != nil:
+		return i.executeApproval(ctx, step, execCtx)
 
 	case step.Set != nil:
 		return i.executeSet(step, execCtx)

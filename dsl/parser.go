@@ -545,6 +545,31 @@ func (p *Parser) parseStep(raw any) (*Step, error) {
 		return step, nil
 	}
 
+	// Check for approval gate
+	if a, ok := m["approval"].(map[string]any); ok {
+		step.Approval = &ApprovalDef{}
+		step.Approval.Title, _ = a["title"].(string)
+		step.Approval.Assignee, _ = a["assignee"].(string)
+		step.Approval.Details, _ = a["details"].(string)
+		step.Approval.MaxRounds, _ = a["max_rounds"].(int)
+		if revise, ok := a["revise"].([]any); ok {
+			for _, s := range revise {
+				parsed, err := p.parseStep(s)
+				if err != nil {
+					return nil, err
+				}
+				step.Approval.Revise = append(step.Approval.Revise, *parsed)
+			}
+		}
+		if save, ok := m["save"].(string); ok {
+			step.Save = save
+		}
+		if timeout, ok := m["timeout"].(string); ok {
+			step.Timeout = timeout
+		}
+		return step, nil
+	}
+
 	// Check for set
 	if set, ok := m["set"].(map[string]any); ok {
 		step.Set = set
@@ -939,6 +964,28 @@ func (p *Parser) validateStep(doc *Document, wfName string, stepIndex int, step 
 		}
 	}
 
+	if a := step.Approval; a != nil {
+		field := fmt.Sprintf("workflows.%s.steps[%d].approval", wfName, stepIndex)
+		if a.Title == "" {
+			return &ValidationError{Field: field, Message: "title is required"}
+		}
+		if a.Assignee == "" {
+			return &ValidationError{Field: field, Message: "assignee is required", Hint: "Name the person who reviews this gate"}
+		}
+		if _, ok := doc.Agents[a.Assignee]; ok {
+			return &ValidationError{
+				Field:   field,
+				Message: fmt.Sprintf("assignee '%s' is an agent", a.Assignee),
+				Hint:    "Approval gates are for humans; an agent could approve its own team's work",
+			}
+		}
+		for i, s := range a.Revise {
+			if err := p.validateStep(doc, wfName, i, &s); err != nil {
+				return err
+			}
+		}
+	}
+
 	// Recursively validate nested steps
 	for i, s := range step.Then {
 		if err := p.validateStep(doc, wfName, i, &s); err != nil {
@@ -973,7 +1020,7 @@ func isKnownKey(key string) bool {
 		"if": true, "then": true, "else": true,
 		"parallel": true, "repeat": true, "for": true, "steps": true,
 		"workflow": true, "with": true,
-		"set": true, "return": true,
+		"set": true, "return": true, "approval": true,
 		"try": true, "catch": true,
 		"save": true, "timeout": true, "budget": true,
 		"retry": true, "continue_on_error": true, "format": true,

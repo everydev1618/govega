@@ -1017,6 +1017,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tasks/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or reject a workflow approval gate
+         * @description Resumes the workflow run blocked on this approval task. The decision is recorded as a task comment and the task moves to done. Marking the task done through PATCH does not count as a decision.
+         */
+        post: operations["decideTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks/{id}/processes": {
         parameters: {
             query?: never;
@@ -2317,6 +2339,13 @@ export interface components {
             content: string;
             /** @description Defaults to "user" */
             author?: string;
+        };
+        TaskDecisionRequest: {
+            approved: boolean;
+            /** @description Feedback; on rejection it reaches the revise steps as {{approval.comment}} */
+            comment?: string;
+            /** @description Reviewer name. Defaults to "user" */
+            by?: string;
         };
         LinkTaskProcessRequest: {
             process_id: string;
@@ -4529,6 +4558,43 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    decideTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated task */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            /** @description No workflow run is waiting on this task */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     linkTaskProcess: {

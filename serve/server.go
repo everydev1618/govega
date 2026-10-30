@@ -269,6 +269,9 @@ type Server struct {
 	// concise memory note via the LLM. Nil = use the templated fallback.
 	reactiveDistiller func(ctx context.Context, e events.Event, result string) string
 	store             Store
+	// approvals blocks workflow approval steps on human decisions posted
+	// to POST /api/v1/tasks/{id}/decision. See approval.go.
+	approvals *taskApprovals
 	// Peering subsystem (orchestrator-to-orchestrator federation over AIRE).
 	// Nil when VEGA_PEERING_ADDR is unset. See peering_boot.go.
 	peeringNode   *peering.Node
@@ -804,6 +807,10 @@ func (s *Server) Start(ctx context.Context) error {
 
 	// Wire inbox backend so DispatchToAgent can post completion notifications.
 	s.interp.SetInboxBackend(inboxBack)
+
+	// Approval steps in workflows become tasks assigned to their reviewer.
+	s.approvals = newTaskApprovals(s.store)
+	s.interp.SetApprovalBackend(s.approvals)
 
 	// Register kanban task tools. All agents get them registered; only the
 	// orchestrator is taught (in irisToolNames + system prompt) to actually
@@ -1362,6 +1369,7 @@ func (s *Server) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/v1/tasks/{id}", s.handleDeleteTask)
 	mux.HandleFunc("POST /api/v1/tasks/{id}/comments", s.handleAddTaskComment)
 	mux.HandleFunc("POST /api/v1/tasks/{id}/processes", s.handleLinkTaskProcess)
+	mux.HandleFunc("POST /api/v1/tasks/{id}/decision", s.handleTaskDecision)
 
 	// Settings
 	mux.HandleFunc("GET /api/v1/settings", s.handleListSettings)
