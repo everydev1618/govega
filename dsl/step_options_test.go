@@ -141,3 +141,37 @@ func TestStepTimeoutEnforced(t *testing.T) {
 		t.Fatal("step timeout not enforced — workflow hung on a blocked LLM call")
 	}
 }
+
+// TestOptionalInputDefaultApplied verifies an optional input's default is
+// used when the caller omits it; defaults used to apply only to required
+// inputs, so an optional one interpolated as its own name.
+func TestOptionalInputDefaultApplied(t *testing.T) {
+	doc, err := NewParser().Parse([]byte(`
+agents:
+  writer: {system: x, model: claude-sonnet-4-6}
+workflows:
+  w:
+    inputs:
+      tone:
+        type: string
+        default: friendly
+    steps:
+      - set:
+          greeting: "hi"
+    output: "{{tone}}"
+`))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	interp, err := NewInterpreter(doc, WithLLM(&flakyLLM{}))
+	if err != nil {
+		t.Fatalf("NewInterpreter: %v", err)
+	}
+	result, err := interp.RunWorkflow(context.Background(), "w", map[string]any{})
+	if err != nil {
+		t.Fatalf("RunWorkflow: %v", err)
+	}
+	if result != "friendly" {
+		t.Errorf("result = %v, want the default 'friendly'", result)
+	}
+}

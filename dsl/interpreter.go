@@ -727,18 +727,23 @@ func (i *Interpreter) RunWorkflow(ctx context.Context, name string, inputs map[s
 	}
 	ctx = contextWithWorkflowName(ctx, name)
 
-	// Validate inputs
+	// Fill defaults and validate inputs. Copy first so defaults don't
+	// leak into the caller's map.
+	given := inputs
+	inputs = make(map[string]any, len(given)+len(wf.Inputs))
+	for k, v := range given {
+		inputs[k] = v
+	}
 	for inputName, inputDef := range wf.Inputs {
-		if inputDef.Required {
-			if _, ok := inputs[inputName]; !ok {
-				if inputDef.Default != nil {
-					inputs[inputName] = inputDef.Default
-				} else {
-					return nil, &ValidationError{
-						Field:   inputName,
-						Message: "required input missing",
-					}
-				}
+		if _, ok := inputs[inputName]; ok {
+			continue
+		}
+		if inputDef.Default != nil {
+			inputs[inputName] = inputDef.Default
+		} else if inputDef.Required {
+			return nil, &ValidationError{
+				Field:   inputName,
+				Message: "required input missing",
 			}
 		}
 	}

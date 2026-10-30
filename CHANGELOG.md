@@ -15,6 +15,10 @@ an `apps.version` migration (see the v39avega-image-pipeline notes).
   doesn't count as a decision, so an agent can't approve its own team's work.
   Runs that can reach a gate drop the 30-minute run deadline. Pending gates
   don't survive a server restart yet.
+- **Optional workflow inputs get their defaults.** Defaults were applied only
+  to required inputs, so an omitted optional input interpolated as its own
+  name (`{{tone}}` rendered "tone"). `RunWorkflow` also no longer writes
+  defaults into the caller's map.
 
 ## v0.9.4 — Generate streams; the repo gets a CI (2026-10-03)
 
